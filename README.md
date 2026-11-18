@@ -16,6 +16,20 @@ Built as a lean-startup course prototype. Two web apps:
 - Groq: **Whisper-large-v3-turbo** (speech-to-text), **gpt-oss-120b** (structuring, follow-ups, tailoring)
 - PyMuPDF (PDF reading and resume PDF), Brevo (email)
 
+## Live demo in GitHub Codespaces (free, no install)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/rutvikbaxi/speak-to-apply?quickstart=1)
+
+1. One time: add your keys as Codespaces secrets at **github.com/settings/codespaces → New secret**, and give each one access to this repo:
+   `GROQ_API_KEY` (required for real AI; without it the app runs on sample output), and optionally `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` for confirmation emails.
+2. Click the badge above → **Create codespace**. Setup takes about 2 minutes, then both apps start on their own.
+3. The terminal prints the public links (like `https://<codespace-name>-8002.app.github.dev`). Share the Speak-to-Apply link.
+4. If others can't open it, go to the **PORTS** tab, right-click ports 8001 and 8002, and choose **Port Visibility → Public**.
+
+The links work only while the codespace is running. It stops after about 30 minutes without activity; reopen it from github.com/codespaces and the apps restart automatically (the URL stays the same). Free GitHub accounts include about 60 hours of Codespaces a month.
+
+To restart the apps by hand: `bash start.sh`
+
 ## Run on a Mac
 1. Put your keys in `../hirehub-keys/keys.env` (next to this folder):
    ```

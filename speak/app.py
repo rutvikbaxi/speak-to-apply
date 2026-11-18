@@ -15,7 +15,8 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("speak")
 BASE = Path(__file__).parent
 DATA = Path(os.environ.get("DATA_DIR", BASE / "data")); DATA.mkdir(parents=True, exist_ok=True)
-HIREHUB_URL = os.environ.get("HIREHUB_URL", "http://localhost:8001").rstrip("/")
+HIREHUB_URL = os.environ.get("HIREHUB_URL", "http://localhost:8001").rstrip("/")          # server-to-server
+HIREHUB_PUBLIC_URL = os.environ.get("HIREHUB_PUBLIC_URL", HIREHUB_URL).rstrip("/")        # link opened in the user's browser
 PREFILL_SECRET = os.environ.get("PREFILL_SECRET", "dev-secret")
 jenv = Environment(loader=FileSystemLoader(BASE / "templates"), autoescape=select_autoescape())
 
@@ -299,7 +300,7 @@ Return JSON {"summary": str, "cover": str, "answers": [str, str, str]}.
         r.raise_for_status()
     except Exception as e:
         log.exception("prefill"); raise HTTPException(502, f"Could not reach HireHub: {e}")
-    return {"url": HIREHUB_URL + r.json()["path"], "cover": data["cover"]}
+    return {"url": HIREHUB_PUBLIC_URL + r.json()["path"], "cover": data["cover"]}
 
 
 # ---------------- lean-startup metrics ----------------

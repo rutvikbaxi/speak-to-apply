@@ -1,0 +1,18 @@
+{
+  "name": "Speak-to-Apply",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "features": { "ghcr.io/devcontainers/features/github-cli:1": {} },
+  "postCreateCommand": "pip install --user -r requirements-local.txt",
+  "postAttachCommand": "bash start.sh",
+  "forwardPorts": [8002, 8001],
+  "portsAttributes": {
+    "8002": { "label": "Speak-to-Apply", "onAutoForward": "openBrowser" },
+    "8001": { "label": "HireHub", "onAutoForward": "silent" }
+  },
+  "secrets": {
+    "GROQ_API_KEY": { "description": "Free key from console.groq.com/keys (speech-to-text + AI)." },
+    "BREVO_API_KEY": { "description": "Optional. Brevo API key (xkeysib-...) to send confirmation emails." },
+    "BREVO_SENDER_EMAIL": { "description": "Optional. The sender email you verified in Brevo." }
+  },
+  "customizations": { "codespaces": { "openFiles": ["README.md"] } }
+}
