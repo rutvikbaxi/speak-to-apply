@@ -53,11 +53,15 @@ textarea:focus,input:focus{outline:2px solid var(--navy-soft);border-color:var(-
 .center{text-align:center;padding:40px 20px}
 .resume-wrap{display:grid;grid-template-columns:1fr 290px;gap:16px;align-items:start}
 @media(max-width:860px){.resume-wrap{grid-template-columns:1fr}}
-.paper{background:var(--white);border:1px solid var(--line);border-radius:4px;padding:34px 38px;box-shadow:0 6px 24px rgba(17,17,17,.06);font-size:13.5px}
-.paper h1{font-size:26px;margin:0}.paper .hl{color:var(--navy);font-weight:700}.paper .ct{color:var(--grey);font-size:12.5px;margin-top:2px}
-.paper h4{text-transform:uppercase;letter-spacing:.12em;font-size:11.5px;color:var(--navy);border-bottom:1px solid var(--beige);padding-bottom:3px;margin:16px 0 8px}
-.paper .rl{display:flex;justify-content:space-between;gap:10px}.paper .rl b{font-weight:700}
-.paper ul{margin:4px 0 10px;padding-left:18px}.paper li{margin:2px 0}
+.paper{background:var(--white);border:1px solid var(--line);border-radius:2px;padding:30px 34px;box-shadow:0 6px 24px rgba(17,17,17,.06);font-family:"Times New Roman",Times,serif;font-size:13.5px;color:#000;line-height:1.3}
+.paper .cv-name{text-align:center;font-size:22px;text-transform:uppercase;letter-spacing:.02em}
+.paper .cv-contact{text-align:center;font-size:12px;margin:2px 0 4px}
+.paper .cv-up{text-transform:uppercase}
+.paper h4{text-transform:uppercase;font-size:13.5px;font-weight:700;color:#000;border-bottom:1px solid #000;padding-bottom:1px;margin:14px 0 5px;letter-spacing:0}
+.paper .cv-entry{margin-left:14px}
+.paper .rl{display:flex;justify-content:space-between;gap:12px}.paper .rl b{font-weight:700}.paper .rl > b:last-child{white-space:nowrap}
+.paper ul{margin:2px 0 6px;padding-left:44px}.paper li{margin:1px 0}
+.paper [contenteditable]:empty:before{content:attr(data-ph);color:#b5b5b5;font-weight:400}
 [contenteditable]:hover{background:var(--cream);outline:1px dashed var(--beige-d)}[contenteditable]:focus{outline:2px solid var(--navy-soft);background:var(--white)}
 /* change highlights */
 .paper .chg-add{background:var(--beige);box-shadow:-6px 0 0 var(--beige),6px 0 0 var(--beige);border-radius:2px}

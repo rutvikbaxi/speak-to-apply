@@ -10,6 +10,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 import llm
 from scoring import rank_jobs
+import resume_pdf as cv_pdf
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("speak")
@@ -74,9 +75,11 @@ PROFILE_SCHEMA = """{
  "summary": str (2-3 sentences, first person implied, no "I"),
  "total_years_experience": number (full-time professional years only; exclude internships and education),
  "education_tier": "top" | "other" ("top" = Grande École, IIT, IIM, Ivy/Oxbridge, INSEAD/HEC/ESSEC-level or similar),
- "experience": [{"title": str, "company": str, "location": str, "start": str, "end": str ("Present" if current), "bullets": [str]}] (most recent first),
- "education": [{"degree": str, "school": str, "year": str}],
- "skills": [str], "languages": [str], "achievements": [str]
+ "education": [{"school": str, "location": str (city, country), "degree": str, "grade": str (GPA / percentage / honours only if stated, else ""), "start": str, "end": str}] (most recent first),
+ "projects": [{"name": str, "start": str, "end": str, "bullets": [str]}] (academic, research, personal or side projects and case competitions; NOT paid jobs or internships; most recent first),
+ "experience": [{"title": str, "company": str, "location": str, "start": str, "end": str ("Present" if current), "bullets": [str]}] (jobs AND internships, most recent first),
+ "certifications": [str] (courses or certifications with issuer and year if stated),
+ "skills": [str], "languages": [str], "achievements": [str] (awards, ranks, scholarships)
 }"""
 
 QUESTION_RULES = """Follow-up question rules:
@@ -92,6 +95,7 @@ RULES = """Rules:
 - Bullets: start with a strong verb, keep the person's real numbers, max ~25 words each.
 - Every bullet must be traceable to a specific statement in the sources. Write only as many bullets as the facts support (1 is fine). Do NOT pad with generic duties ("defined roadmap", "collaborated with teams") that the sources don't state.
 - Do not upgrade claims: "worked on X" must not become "reduced X" or "led X".
+- Dates: short month + year when known ("Jul 2023"), else the year ("2023").
 - Write in English."""
 
 
@@ -213,28 +217,29 @@ def compute_years(profile):
 
 
 def _fix_years(out):
-    if out.get("profile"): out["profile"]["total_years_experience"] = compute_years(out["profile"])
+    if out.get("profile"):
+        out["profile"] = normalize_profile(out["profile"])
+        out["profile"]["total_years_experience"] = compute_years(out["profile"])
     return out
 
 
 # ---------------- resume PDF ----------------
+def normalize_profile(p: dict) -> dict:
+    """Fill fields the ESSEC template expects, so older or partial profiles still render."""
+    p = dict(p or {})
+    for k in ("experience", "education", "projects", "certifications", "skills", "languages", "achievements"):
+        if not isinstance(p.get(k), list): p[k] = []
+    for e in p["education"]:
+        if not e.get("end") and e.get("year"): e["end"] = e["year"]
+        for k in ("school", "location", "degree", "grade", "start", "end"): e.setdefault(k, "")
+    for x in p["projects"] + p["experience"]:
+        x.setdefault("bullets", []); x.setdefault("start", ""); x.setdefault("end", "")
+    return p
+
+
 def render_resume_pdf(profile: dict) -> bytes:
-    if os.environ.get("PDF_ENGINE") == "weasyprint":
-        try:
-            from weasyprint import HTML
-            return HTML(string=jenv.get_template("resume.html").render(p=profile), base_url=str(BASE)).write_pdf()
-        except Exception:
-            log.warning("WeasyPrint unavailable, using PyMuPDF")
-    # PyMuPDF renderer: no system dependencies, works on macOS/Windows/Linux out of the box
-    import io
-    story = pymupdf.Story(html=jenv.get_template("resume_simple.html").render(p=profile))
-    buf = io.BytesIO(); w = pymupdf.DocumentWriter(buf)
-    page = pymupdf.paper_rect("a4"); area = page + (42, 40, -42, -40)
-    more = 1
-    while more:
-        dev = w.begin_page(page); more, _ = story.place(area); story.draw(dev); w.end_page()
-    w.close()
-    return buf.getvalue()
+    """Resume PDF in the ESSEC CV format (see resume_pdf.py)."""
+    return cv_pdf.render(normalize_profile(profile))
 
 
 @app.post("/api/resume.pdf")

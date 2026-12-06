@@ -150,6 +150,21 @@ function diffProfiles(before, after) {
       D[`experience.${i}.bullets.${j}`] = best >= 0.35 ? {type: "edit", old} : {type: "add"};
     });
   });
+  const bp = before.projects || [];
+  (after.projects || []).forEach((pr, i) => {
+    const m = bp.find(x => norm(x.name) === norm(pr.name) || sim(x.name, pr.name) > 0.5);
+    if (!m) { D[`projects.${i}`] = {type: "add"}; return; }
+    (pr.bullets || []).forEach((b, j) => {
+      const best = Math.max(0, ...(m.bullets || []).map(x => sim(x, b)));
+      if (best >= 0.85) return;
+      const old = (m.bullets || []).reduce((acc, x) => sim(x, b) > sim(acc, b) ? x : acc, "");
+      D[`projects.${i}.bullets.${j}`] = best >= 0.35 ? {type: "edit", old} : {type: "add"};
+    });
+  });
+  ["certifications", "achievements"].forEach(k => {
+    const bset = before[k] || [];
+    (after[k] || []).forEach((c, j) => { if (!bset.some(x => sim(x, c) > 0.6 || norm(x) === norm(c))) D[`${k}.${j}`] = {type: "add"}; });
+  });
   const bs = new Set((before.skills || []).map(norm));
   const newSkills = (after.skills || []).filter(s => !bs.has(norm(s)));
   if (newSkills.length) D.skills = {type: "add", items: newSkills};
@@ -158,30 +173,48 @@ function diffProfiles(before, after) {
   return D;
 }
 function cls(path) { const d = S.diff[path]; return d ? (d.type === "add" ? "chg-add" : "chg-edit") : ""; }
-function ed(path, val, tag = "span", extra = "") {
+function ed(path, val, tag = "span", extra = "", ph = "") {
   const d = S.diff[path]; const title = d && d.old ? ` title="Before: ${esc(d.old)}"` : "";
-  return `<${tag} contenteditable data-p="${path}" class="${cls(path)} ${extra}"${title}>${esc(val)}</${tag}>`;
+  return `<${tag} contenteditable data-p="${path}" data-ph="${esc(ph)}" class="${cls(path)} ${extra}"${title}>${esc(val)}</${tag}>`;
 }
+// bullet list where each bullet can be highlighted as added / reworded
+function bullets(base, list, parentIsNew) {
+  return `<ul>${(list || []).map((b, j) => { const path = `${base}.${j}`; const d = S.diff[path];
+    return `<li class="${parentIsNew ? "" : cls(path)}"${d?.old ? ` title="Before: ${esc(d.old)}"` : ""}>${ed(path, b).replace(/class="[^"]*"/, 'class=""')}</li>`; }).join("")}</ul>`;
+}
+const dates = (base, a, b) => `${ed(`${base}.start`, a || "", "span", "", "From")} - ${ed(`${base}.end`, b || "", "span", "", "To")}`;
+const newTag = isNew => isNew ? '<span class="chg-tag">New</span>' : "";
+
+// Resume preview in the ESSEC CV format (same layout as the downloaded PDF)
 function renderResume() {
   const p = S.profile; $("#resumewrap").classList.remove("hidden");
-  const contact = ["location", "email", "phone", "linkedin"].filter(k => p[k]).map(k => ed(k, p[k])).join(" · ");
-  let h = `<h1>${ed("name", p.name || "Your Name")}</h1><div class="hl">${ed("headline", p.headline || "")}</div><div class="ct">${contact}</div>`;
-  if (p.summary) h += `<h4>Summary</h4>${ed("summary", p.summary, "div")}`;
-  if ((p.experience || []).length) { h += `<h4>Experience</h4>`; p.experience.forEach((e, i) => {
-    const isNew = S.diff[`experience.${i}`]; const wrapOpen = isNew ? `<div class="chg-add">` : `<div>`;
-    h += `${wrapOpen}<div class="rl"><div><b>${ed(`experience.${i}.title`, e.title)}</b>${isNew ? '<span class="chg-tag">New</span>' : ""} · ${ed(`experience.${i}.company`, e.company)}${e.location ? ", " + ed(`experience.${i}.location`, e.location) : ""}</div><div class="muted">${ed(`experience.${i}.start`, e.start)} – ${ed(`experience.${i}.end`, e.end)}</div></div>`;
-    h += `<ul>${(e.bullets || []).map((b, j) => `<li class="${isNew ? "" : cls(`experience.${i}.bullets.${j}`)}"${S.diff[`experience.${i}.bullets.${j}`]?.old ? ` title="Before: ${esc(S.diff[`experience.${i}.bullets.${j}`].old)}"` : ""}>${ed(`experience.${i}.bullets.${j}`, b).replace(/class="[^"]*"/, 'class=""')}</li>`).join("")}</ul></div>`; }); }
-  if ((p.education || []).length) { h += `<h4>Education</h4>`; p.education.forEach((e, i) => h += `<div class="rl ${cls(`education.${i}`)}"><div><b>${ed(`education.${i}.degree`, e.degree)}</b> · ${ed(`education.${i}.school`, e.school)}</div><div class="muted">${ed(`education.${i}.year`, e.year)}</div></div>`); }
-  if ((p.skills || []).length) h += `<h4>Skills</h4>${ed("skills", p.skills.join(", "), "div")}`;
-  if ((p.languages || []).length) h += `<h4>Languages</h4>${ed("languages", p.languages.join(", "), "div")}`;
-  if ((p.achievements || []).length) h += `<h4>Achievements</h4><ul>${p.achievements.map((a, j) => `<li>${ed(`achievements.${j}`, a)}</li>`).join("")}</ul>`;
+  p.projects = p.projects || []; p.certifications = p.certifications || [];
+  const contact = ["email", "phone", "linkedin"].filter(k => p[k]).map(k => ed(k, p[k])).join(", ");
+  let h = `<div class="cv-name">${ed("name", p.name || "Your Name")}</div><div class="cv-contact">${contact}</div>`;
+  if ((p.education || []).length) { h += `<h4>Education</h4>`; p.education.forEach((e, i) => { const b = `education.${i}`; const isNew = S.diff[b];
+    h += `<div class="cv-entry ${isNew ? "chg-add" : ""}"><div class="rl"><b><span class="cv-up">${ed(`${b}.school`, e.school)}</span>, ${ed(`${b}.location`, e.location || "", "span", "", "Location")}${newTag(isNew)}</b><b>${dates(b, e.start, e.end || e.year)}</b></div>
+      <div class="rl"><span>${ed(`${b}.degree`, e.degree)}</span><b>${ed(`${b}.grade`, e.grade || "", "span", "", "Grade")}</b></div></div>`; }); }
+  if (p.projects.length) { h += `<h4>Projects</h4>`; p.projects.forEach((pr, i) => { const b = `projects.${i}`; const isNew = S.diff[b];
+    h += `<div class="${isNew ? "chg-add" : ""}"><div class="cv-entry rl"><b>${ed(`${b}.name`, pr.name)}${newTag(isNew)}</b><b>${dates(b, pr.start, pr.end)}</b></div>${bullets(`${b}.bullets`, pr.bullets, isNew)}</div>`; }); }
+  if ((p.experience || []).length) { h += `<h4>Work experience</h4>`; p.experience.forEach((e, i) => { const b = `experience.${i}`; const isNew = S.diff[b];
+    h += `<div class="${isNew ? "chg-add" : ""}"><div class="cv-entry rl"><b>${ed(`${b}.title`, e.title)}, ${ed(`${b}.company`, e.company)}${e.location ? ", " + ed(`${b}.location`, e.location) : ""}${newTag(isNew)}</b><b>${dates(b, e.start, e.end)}</b></div>${bullets(`${b}.bullets`, e.bullets, isNew)}</div>`; }); }
+  const certs = p.certifications, ach = p.achievements || [];
+  if (certs.length || ach.length) {
+    h += `<h4>${!ach.length ? "Certifications" : !certs.length ? "Achievements" : "Certifications &amp; achievements"}</h4><ul>` +
+      certs.map((c, j) => `<li class="${cls(`certifications.${j}`)}">${ed(`certifications.${j}`, c).replace(/class="[^"]*"/, 'class=""')}</li>`).join("") +
+      ach.map((a, j) => `<li class="${cls(`achievements.${j}`)}">${ed(`achievements.${j}`, a).replace(/class="[^"]*"/, 'class=""')}</li>`).join("") + `</ul>`;
+  }
+  if ((p.skills || []).length || (p.languages || []).length) {
+    h += `<h4>Skills</h4><ul>${(p.skills || []).length ? `<li class="${S.diff.skills ? "chg-add" : ""}">${ed("skills", p.skills.join(", ")).replace(/class="[^"]*"/, 'class=""')}</li>` : ""}` +
+         `${(p.languages || []).length ? `<li>Languages: ${ed("languages", p.languages.join(", "))}</li>` : ""}</ul>`;
+  }
   $("#paper").innerHTML = h;
   $("#paper").querySelectorAll("[contenteditable]").forEach(el => el.oninput = () => setPath(el.dataset.p, el.innerText.trim()));
   renderChanges();
 }
 function renderChanges() {
   const items = [];
-  S.changes.forEach(c => { const what = typeof c === "string" ? c : c.what; const src = typeof c === "string" ? "" : c.source;
+  S.changes.filter(c => !/headline|summary/i.test(typeof c === "string" ? c : c.what)).forEach(c => { const what = typeof c === "string" ? c : c.what; const src = typeof c === "string" ? "" : c.source;
     items.push(`<li class="${/add/i.test(what) ? "add" : ""}">${esc(what)}${src ? `<span class="src-note">From ${esc(src)}</span>` : ""}</li>`); });
   if (S.diff.skills) items.push(`<li class="add">Skills added: ${esc(S.diff.skills.items.join(", "))}</li>`);
   const edits = Object.entries(S.diff).filter(([k, d]) => d.type === "edit" && d.old && k.includes("bullets")).slice(0, 4);

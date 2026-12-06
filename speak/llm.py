@@ -58,12 +58,15 @@ MOCK_PROFILE = {
     "linkedin": "linkedin.com/in/alexmartin-demo", "headline": "Product Manager · Data & AI products",
     "summary": "Product manager with 4 years across analytics and B2B SaaS. Ships data-heavy features with engineering and design, and measures impact through activation and retention.",
     "total_years_experience": 4, "education_tier": "top",
+    "education": [{"school": "École de Commerce (demo)", "location": "Paris, France", "degree": "MSc in Management", "grade": "GPA 3.7/4", "start": "Sep 2019", "end": "Jun 2021"}],
+    "projects": [{"name": "Churn prediction for a SaaS client (MSc capstone)", "start": "Jan 2021", "end": "May 2021",
+                  "bullets": ["Built a churn model on 18 months of usage data", "Presented retention playbook to the client's leadership"]}],
     "experience": [
-        {"title": "Product Analyst", "company": "Blue Harbor Payments", "location": "Lyon", "start": "2021", "end": "2023",
-         "bullets": ["Built the checkout funnel dashboard used by 3 product squads", "Ran 20+ A/B tests on payment flows"]},
-        {"title": "Associate Product Manager", "company": "Kestrel Software", "location": "Paris", "start": "2023", "end": "2024",
-         "bullets": ["Owned the reporting module roadmap", "Ran customer interviews with 30 B2B clients"]}],
-    "education": [{"degree": "MSc Management", "school": "École de Commerce (demo)", "year": "2021"}],
+        {"title": "Associate Product Manager", "company": "Kestrel Software", "location": "Paris", "start": "Jul 2023", "end": "Dec 2024",
+         "bullets": ["Owned the reporting module roadmap", "Ran customer interviews with 30 B2B clients"]},
+        {"title": "Product Analyst", "company": "Blue Harbor Payments", "location": "Lyon", "start": "Jul 2021", "end": "Jun 2023",
+         "bullets": ["Built the checkout funnel dashboard used by 3 product squads", "Ran 20+ A/B tests on payment flows"]}],
+    "certifications": ["Product Management Certificate, Demo Academy (2022)"],
     "skills": ["Product discovery", "SQL", "A/B testing", "Roadmapping", "Figma", "Python"],
     "languages": ["English (fluent)", "French (native)"], "achievements": []}
 
@@ -85,11 +88,11 @@ def mock_build(profile, addendum):
                                 "bullets": ["Own self-serve onboarding; raised activation from 22% to 31% in six months",
                                             "Launched an AI report-building assistant used by ~4,000 customers"]})
         p["total_years_experience"] = 5
-        p["experience"][1]["end"] = "Dec 2024"
+        next(e for e in p["experience"] if e["company"] == "Kestrel Software")["end"] = "Dec 2024"
         changes += [{"what": "Added new role: Product Manager at Northwind Analytics (2025–Present)", "source": "your voice note"},
                     {"what": "Ended Kestrel Software role in Dec 2024", "source": "your voice note"}]
-    p["experience"].sort(key=lambda e: e["end"] == "Present", reverse=True)
-    p["experience"][-1]["bullets"][0] = "Owned the reporting module roadmap, growing weekly active usage"
+    p["experience"].sort(key=lambda e: e["end"] != "Present")
+    next(e for e in p["experience"] if e["company"] == "Kestrel Software")["bullets"][0] = "Owned the reporting module roadmap, growing weekly active usage"
     p["skills"] = p["skills"] + ["Onboarding optimisation"]
     p["headline"] = "Product Manager · Onboarding, Data & AI"
     changes.append({"what": "Added usage-growth framing to the Kestrel roadmap bullet", "source": "your answers"})

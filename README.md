@@ -16,6 +16,8 @@ Built as a lean-startup course prototype. Two web apps:
 - Groq: **Whisper-large-v3-turbo** (speech-to-text), **gpt-oss-120b** (structuring, follow-ups, tailoring)
 - PyMuPDF (PDF reading and resume PDF), Brevo (email)
 
+**Resume format:** the downloaded PDF and the resume attached to applications follow the ESSEC CV template (Education, Projects, Work Experience, Certifications, Skills; Times, dates on the right). The layout lives in `speak/resume_pdf.py`.
+
 ## Live demo in GitHub Codespaces (free, no install)
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/rutvikbaxi/speak-to-apply?quickstart=1)
